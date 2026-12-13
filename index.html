@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>현실 연동 경도</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --surface: #131b2c;
+      --surface-2: #1b263d;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f3f6fc;
+      --muted: #93a3c0;
+      --police: #3b82f6;
+      --police-soft: rgba(59, 130, 246, 0.16);
+      --thief: #10b981;
+      --thief-soft: rgba(16, 185, 129, 0.16);
+      --prison: #f59e0b;
+      --prison-soft: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      min-height: 100%;
+    }
+    body { padding: 16px 16px 36px; }
+    .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .siren {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb 0%, #ef4444 100%);
+      display: grid; place-items: center; font-size: 18px;
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.35); flex-shrink: 0;
+    }
+    .brand-title { font-size: 21px; font-weight: 800; line-height: 1.1; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .honesty-banner {
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.2), rgba(245, 158, 11, 0.16));
+      border: 1px solid rgba(239, 68, 68, 0.45); border-radius: 14px;
+      padding: 11px 14px; display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.45;
+    }
+    .honesty-banner strong { color: #fca5a5; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .card-title { font-size: 17px; font-weight: 800; margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 680px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; color: var(--text); padding: 11px 12px;
+      font-size: 15px; font-family: inherit; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--police); }
+    .field { margin-bottom: 12px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .btn {
+      appearance: none; border: 0; border-radius: 12px; padding: 12px 15px;
+      font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer;
+      color: #fff; background: var(--police); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-block { width: 100%; }
+    .btn-secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--danger); }
+    .btn-prison { background: var(--prison); color: #291802; }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+    .room-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 12px; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 8px;
+    }
+    .room-code-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; font-size: 13px;
+      padding: 3px 8px; border-radius: 8px; background: rgba(59, 130, 246, 0.2); color: #93c5fd;
+    }
+    .role-hero { border-radius: 18px; padding: 18px; border: 1px solid var(--border); }
+    .role-hero.police { background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(19, 27, 44, 0.95)); border-color: rgba(59, 130, 246, 0.55); }
+    .role-hero.thief-alive { background: linear-gradient(135deg, rgba(16, 185, 129, 0.26), rgba(19, 27, 44, 0.95)); border-color: rgba(16, 185, 129, 0.55); }
+    .role-hero.thief-prison {
+      background: repeating-linear-gradient(90deg, rgba(245, 158, 11, 0.14) 0px, rgba(245, 158, 11, 0.14) 6px, rgba(19, 27, 44, 0.96) 6px, rgba(19, 27, 44, 0.96) 28px);
+      border-color: rgba(245, 158, 11, 0.6);
+    }
+    .timer-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums;
+      font-size: 42px; font-weight: 800; letter-spacing: 1px; line-height: 1; margin: 8px 0 4px;
+    }
+    .timer-box.urgent { color: #f87171; }
+    .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
+    .stat-num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 20px; font-weight: 800; }
+    .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .radar-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .radar-canvas {
+      width: 100%; max-width: 320px; aspect-ratio: 1 / 1; border-radius: 50%;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.1) 0%, rgba(11, 16, 27, 0.95) 72%);
+      border: 1px solid rgba(59, 130, 246, 0.4); display: block;
+    }
+    .gps-pill { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); }
+    .gps-pill.active { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+    .gps-pill.ok { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+    .player-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 12px; border-radius: 12px; background: var(--surface-2);
+      border: 1px solid var(--border); margin-bottom: 8px;
+    }
+    .player-row:last-child { margin-bottom: 0; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+    .badge-police { background: var(--police-soft); color: #93c5fd; }
+    .badge-alive { background: var(--thief-soft); color: #6ee7b7; }
+    .badge-prison { background: var(--prison-soft); color: #fcd34d; }
+    .badge-host { background: rgba(255,255,255,0.12); color: #e2e8f0; }
+    .log-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+    .log-item { font-size: 13px; line-height: 1.4; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.03); border-left: 3px solid var(--muted); }
+    .log-item.catch { border-left-color: var(--police); }
+    .log-item.rescue { border-left-color: var(--prison); }
+    .log-item.win { border-left-color: var(--danger); background: rgba(239, 68, 68, 0.12); font-weight: 700; }
+    .log-item.start { border-left-color: var(--thief); }
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+      background: #1e293b; border: 1px solid rgba(255,255,255,0.2); color: #fff;
+      padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45); z-index: 60; max-width: 90vw; text-align: center;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(5, 8, 15, 0.78);
+      display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 50;
+    }
+    .modal {
+      width: 100%; max-width: 390px; background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.18); border-radius: 18px; padding: 18px;
+    }
+    .rules-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: #cbd5e1; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="siren">🚨</div>
+        <div>
+          <div class="brand-title">현실 연동 경도</div>
+          <div class="brand-sub">술래 항시 GPS · 생존자 1분마다 5초 GPS</div>
+        </div>
+      </div>
+      <div id="top-actions" class="row"></div>
+    </div>
+
+    <div class="honesty-banner">
+      <div style="font-size:18px;line-height:1.1">⚠️</div>
+      <div>
+        <strong>절대 거짓 조작 금지!</strong> 실제로 터치해 잡혔거나, 동료가 감옥까지 와서 직접 터치해 풀어준 경우에만 버튼을 눌러 주세요.
+      </div>
+    </div>
+
+    <!-- Firebase 미설정 안내 -->
+    <div id="view-setup" class="card hidden">
+      <div class="card-title"><span>🔧 Firebase 연결 필요</span></div>
+      <p style="font-size:13px;color:#cbd5e1;line-height:1.55;margin-top:0">
+        아직 Firebase 설정(`FIREBASE_CONFIG`)이 연결되지 않았어요. Firebase 콘솔에서 만든 웹 앱 설정을 넣으면 바로 실시간 연동이 시작됩니다.
+      </p>
+    </div>
+
+    <!-- 홈 화면 -->
+    <div id="view-home" class="hidden">
+      <div class="card" style="margin-bottom:14px">
+        <div class="field" style="margin-bottom:0">
+          <label for="input-name">내 닉네임 (친구들에게 보일 이름)</label>
+          <input id="input-name" type="text" maxlength="16" placeholder="예: 승민" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><span>🏠 새 방 만들기</span></div>
+          <div class="field">
+            <label for="input-room-title">방 이름</label>
+            <input id="input-room-title" type="text" maxlength="24" value="경도 한 판" />
+          </div>
+          <div class="row" style="margin-bottom:12px">
+            <div style="flex:1">
+              <label for="input-police-count">술래(경찰) 수</label>
+              <select id="input-police-count">
+                <option value="1">1명</option>
+                <option value="2" selected>2명 (기본)</option>
+                <option value="3">3명</option>
+              </select>
+            </div>
+            <div style="flex:1">
+              <label for="input-duration">제한 시간</label>
+              <select id="input-duration">
+                <option value="600">10분</option>
+                <option value="900" selected>15분 (기본)</option>
+                <option value="1200">20분</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="input-prison-note">감옥 위치 (선택)</label>
+            <input id="input-prison-note" type="text" maxlength="40" placeholder="예: 놀이터 정자 앞" />
+          </div>
+          <button id="btn-create-room" class="btn btn-block">방 만들기</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>🔑 방 코드로 들어가기</span></div>
+          <div class="field">
+            <label for="input-join-code">4자리 방 코드</label>
+            <input id="input-join-code" type="text" inputmode="numeric" maxlength="4" placeholder="예: 4821" />
+          </div>
+          <button id="btn-join-code" class="btn btn-secondary btn-block" style="margin-bottom:14px">코드로 입장</button>
+          <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px">현재 열려 있는 방</div>
+          <div id="open-rooms-list"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="card-title"><span>📜 경도 & GPS 레이더 규칙</span></div>
+        <ul class="rules-list">
+          <li><strong>술래 2명 랜덤 배정:</strong> 시작하면 참가자 중 랜덤으로 2명이 경찰(술래)이 됩니다.</li>
+          <li><strong>GPS 공개 규칙:</strong> 경찰(술래)은 <strong>항시 GPS가 공개</strong>되고, 도둑(생존자)은 <strong>1분마다 5초 동안만 GPS가 반짝</strong>입니다.</li>
+          <li><strong>잡기 & 구출:</strong> 현실에서 손으로 터치한 뒤 <strong>[잡았다!]</strong> 또는 <strong>[풀어주기]</strong>를 누릅니다.</li>
+          <li><strong>승패:</strong> 15분 안에 도둑이 다 잡히면 경찰 승리, 1명이라도 살아남으면 도둑 승리!</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 방 화면 -->
+    <div id="view-room" class="hidden">
+      <div id="room-hero" class="role-hero"></div>
+      <div class="stat-row" id="room-stats"></div>
+
+      <div id="radar-card" class="card hidden">
+        <div class="card-title">
+          <span>📡 실시간 GPS 레이더</span>
+          <span id="gps-ping-badge" class="gps-pill">대기 중</span>
+        </div>
+        <div class="radar-wrap">
+          <canvas id="radar-canvas" class="radar-canvas" width="320" height="320"></canvas>
+          <button id="btn-enable-gps" class="btn btn-secondary btn-block">📍 내 GPS 켜기 / 위치 갱신</button>
+          <div id="gps-status-note" style="font-size:12px;color:var(--muted);text-align:center;line-height:1.45"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="players-title">참가자</span>
+          <span id="room-code-badge" class="room-code-pill"></span>
+        </div>
+        <div id="players-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📻 실시간 무전 로그</span></div>
+        <div id="logs-list" class="log-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirm-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div id="modal-title" style="font-size:18px;font-weight:800;margin-bottom:8px"></div>
+      <div id="modal-desc" style="font-size:14px;line-height:1.5;color:#cbd5e1;margin-bottom:14px"></div>
+      <div class="row">
+        <button id="modal-cancel" class="btn btn-secondary" style="flex:1">취소</button>
+        <button id="modal-ok" class="btn" style="flex:1">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getDatabase, ref, set, get, update, remove, push, onValue, off, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    // TODO: 아래에 Firebase 프로젝트의 설정값을 넣으면 바로 작동합니다.
+    const FIREBASE_CONFIG = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    if (!FIREBASE_CONFIG) {
+      $("view-setup").classList.remove("hidden");
+      throw new Error("FIREBASE_CONFIG missing");
+    }
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const db = getDatabase(app);
+
+    const UID_KEY = "gyeongdo_uid";
+    const NAME_KEY = "gyeongdo_name";
+    const ROOM_KEY = "gyeongdo_room";
+
+    function getMyId() {
+      let id = localStorage.getItem(UID_KEY);
+      if (!id) {
+        id = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+        localStorage.setItem(UID_KEY, id);
+      }
+      return id;
+    }
+
+    const myId = getMyId();
+    let state = {
+      roomCode: localStorage.getItem(ROOM_KEY) || "",
+      name: localStorage.getItem(NAME_KEY) || "",
+      room: null,
+      rooms: [],
+      roomRef: null,
+      gpsWatchId: null,
+      gpsEnabled: false,
+      myLat: null,
+      myLng: null,
+      gpsError: "",
+      lastLocSent: 0,
+      modalCallback: null,
+    };
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    function openConfirm({ title, desc, okText, okClass, onOk }) {
+      $("modal-title").textContent = title;
+      $("modal-desc").textContent = desc;
+      const okBtn = $("modal-ok");
+      okBtn.textContent = okText || "확인";
+      okBtn.className = "btn " + (okClass || "");
+      state.modalCallback = onOk;
+      $("confirm-modal").classList.remove("hidden");
+    }
+
+    $("modal-cancel").onclick = () => {
+      $("confirm-modal").classList.add("hidden");
+      state.modalCallback = null;
+    };
+
+    $("modal-ok").onclick = async () => {
+      const cb = state.modalCallback;
+      $("confirm-modal").classList.add("hidden");
+      state.modalCallback = null;
+      if (cb) await cb();
+    };
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    function haversineM(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function getTiming(room) {
+      if (!room || room.status !== "playing" || !room.startedAt) {
+        return { remainingSec: room ? room.durationSec : 900, thiefPingActive: false, pingLeftSec: 0, nextPingIn: 0 };
+      }
+      const now = Date.now();
+      const elapsedSec = Math.max(0, (now - room.startedAt) / 1000);
+      const remainingSec = Math.max(0, Math.round(room.durationSec - elapsedSec));
+      const cyclePos = elapsedSec % 60;
+      const thiefPingActive = cyclePos < 5;
+      const pingLeftSec = thiefPingActive ? Math.ceil(5 - cyclePos) : 0;
+      const nextPingIn = thiefPingActive ? 0 : Math.ceil(60 - cyclePos);
+      return { remainingSec, thiefPingActive, pingLeftSec, nextPingIn };
+    }
+
+    async function pushLocation(lat, lng) {
+      state.myLat = lat;
+      state.myLng = lng;
+      if (!state.roomCode) return;
+      const now = Date.now();
+      if (now - state.lastLocSent < 2500) return;
+      state.lastLocSent = now;
+      await update(ref(db, `rooms/${state.roomCode}/players/${myId}`), {
+        lat, lng, locUpdatedAt: now
+      }).catch(() => {});
+    }
+
+    function startGpsWatch() {
+      if (!navigator.geolocation) {
+        state.gpsError = "이 기기에서는 GPS를 사용할 수 없어요.";
+        renderRadar();
+        return;
+      }
+      if (state.gpsWatchId !== null) navigator.geolocation.clearWatch(state.gpsWatchId);
+      state.gpsError = "";
+      state.gpsEnabled = true;
+      state.gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          state.gpsError = "";
+          pushLocation(pos.coords.latitude, pos.coords.longitude);
+          renderRadar();
+        },
+        (err) => {
+          state.gpsEnabled = false;
+          state.gpsError = err.code === 1
+            ? "브라우저 위치 권한을 '허용'으로 켜 주세요."
+            : "GPS 신호를 잡지 못했어요. 야외에서 다시 눌러 보세요.";
+          renderRadar();
+        },
+        { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+      );
+      renderRadar();
+    }
+
+    $("btn-enable-gps").onclick = startGpsWatch;
+
+    function renderRadar() {
+      const room = state.room;
+      const card = $("radar-card");
+      if (!room || room.status !== "playing") { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+
+      const t = getTiming(room);
+      const badge = $("gps-ping-badge");
+      if (t.thiefPingActive) {
+        badge.className = "gps-pill active";
+        badge.textContent = `🚨 생존자 GPS 공개 중 (${t.pingLeftSec}초)`;
+      } else {
+        badge.className = "gps-pill ok";
+        badge.textContent = `도둑 위치 공개까지 ${t.nextPingIn}초 · 술래 항시`;
+      }
+
+      const players = Object.values(room.players || {});
+      const me = players.find((p) => p.userId === myId);
+      const note = $("gps-status-note");
+      if (state.gpsError) note.textContent = state.gpsError;
+      else if (state.gpsEnabled && state.myLat !== null) {
+        note.textContent = me && me.role === "police"
+          ? "내 GPS 작동 중 · 경찰(술래)이라 위치가 항상 모두에게 보입니다."
+          : "내 GPS 작동 중 · 생존자라 1분마다 5초간만 내 위치가 공개됩니다.";
+      } else {
+        note.textContent = "위 버튼을 눌러 GPS를 켜면 레이더에 내 위치와 친구들과의 거리가 표시됩니다.";
+      }
+
+      const canvas = $("radar-canvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height, cx = w / 2, cy = h / 2, maxR = w / 2 - 22;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(147, 197, 253, 0.2)";
+      ctx.lineWidth = 1;
+      [0.33, 0.66, 1].forEach((r) => { ctx.beginPath(); ctx.arc(cx, cy, maxR * r, 0, Math.PI * 2); ctx.stroke(); });
+      ctx.beginPath(); ctx.moveTo(cx, 12); ctx.lineTo(cx, h - 12); ctx.moveTo(12, cy); ctx.lineTo(w - 12, cy); ctx.stroke();
+
+      const visiblePlayers = players.filter((p) => {
+        if (p.lat == null || p.lng == null) return false;
+        return p.userId === myId || p.role === "police" || p.state === "prison" || t.thiefPingActive;
+      });
+
+      const centerLat = state.myLat ?? (visiblePlayers[0]?.lat ?? null);
+      const centerLng = state.myLng ?? (visiblePlayers[0]?.lng ?? null);
+
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      if (centerLat == null || centerLng == null) {
+        ctx.fillStyle = "#93a3c0";
+        ctx.fillText("GPS 위치 수신 대기 중", cx, cy);
+        return;
+      }
+
+      const scaleMeters = 250;
+      visiblePlayers.forEach((p) => {
+        const dLatM = (p.lat - centerLat) * 111320;
+        const dLngM = (p.lng - centerLng) * 111320 * Math.cos((centerLat * Math.PI) / 180);
+        const dist = Math.hypot(dLatM, dLngM);
+        const ratio = dist > 0 ? Math.min(dist, scaleMeters) / scaleMeters : 0;
+        const angle = Math.atan2(-dLatM, dLngM);
+        const px = cx + Math.cos(angle) * maxR * ratio;
+        const py = cy + Math.sin(angle) * maxR * ratio;
+
+        ctx.beginPath();
+        ctx.arc(px, py, p.userId === myId ? 7 : 6, 0, Math.PI * 2);
+        ctx.fillStyle = p.role === "police" ? "#3b82f6" : p.state === "prison" ? "#f59e0b" : "#10b981";
+        ctx.fill();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#f8fafc";
+        const label = p.userId === myId ? `${p.name}(나)` : `${p.name} ${Math.round(dist)}m`;
+        ctx.fillText(label, px, py - 10);
+      });
+    }
+
+    function renderHome() {
+      $("view-home").classList.remove("hidden");
+      $("view-room").classList.add("hidden");
+      $("top-actions").innerHTML = "";
+      if (state.name && !$("input-name").value) $("input-name").value = state.name;
+
+      const list = $("open-rooms-list");
+      list.innerHTML = "";
+      if (!state.rooms.length) {
+        const empty = document.createElement("div");
+        empty.style.cssText = "font-size:13px;color:var(--muted);padding:8px 0;";
+        empty.textContent = "아직 열린 방이 없어요. 왼쪽에서 새 방을 만들어 보세요!";
+        list.appendChild(empty);
+        return;
+      }
+      state.rooms.forEach((r) => {
+        const row = document.createElement("div");
+        row.className = "room-item";
+        const left = document.createElement("div");
+        const title = document.createElement("div");
+        title.style.cssText = "font-weight:700;font-size:14px;";
+        title.textContent = r.title;
+        const meta = document.createElement("div");
+        meta.style.cssText = "font-size:12px;color:var(--muted);margin-top:2px;";
+        const count = Object.keys(r.players || {}).length;
+        const st = r.status === "lobby" ? "대기 중" : r.status === "playing" ? "진행 중" : "종료";
+        meta.textContent = `참가 ${count}명 · 술래 ${r.policeCount}명 · ${st}`;
+        left.appendChild(title); left.appendChild(meta);
+
+        const right = document.createElement("div");
+        right.className = "row";
+        const pill = document.createElement("span");
+        pill.className = "room-code-pill";
+        pill.textContent = r.code;
+        const btn = document.createElement("button");
+        btn.className = "btn btn-sm";
+        btn.textContent = "입장";
+        btn.onclick = () => joinRoomByCode(r.code);
+        right.appendChild(pill); right.appendChild(btn);
+        row.appendChild(left); row.appendChild(right);
+        list.appendChild(row);
+      });
+    }
+
+    async function checkTimeoutFinish(room) {
+      if (!room || room.status !== "playing" || !room.startedAt) return;
+      const t = getTiming(room);
+      if (t.remainingSec <= 0 && room.hostId === myId) {
+        const players = Object.values(room.players || {});
+        const aliveCount = players.filter((p) => p.role === "thief" && p.state === "alive").length;
+        await update(ref(db, `rooms/${room.code}`), {
+          status: "finished",
+          winner: "thief",
+          winReason: `15분 종료! 도둑 ${aliveCount}명이 끝까지 생존했습니다!`,
+        });
+        await push(ref(db, `rooms/${room.code}/logs`), {
+          kind: "win",
+          message: `🏃 타임아웃! 도둑(생존자) 팀 ${aliveCount}명 생존으로 승리!`,
+          createdAt: Date.now(),
+        });
+      }
+    }
+
+    function renderRoom() {
+      const room = state.room;
+      if (!room) { renderHome(); return; }
+      $("view-home").classList.add("hidden");
+      $("view-room").classList.remove("hidden");
+
+      const players = Object.values(room.players || {}).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+      const me = players.find((p) => p.userId === myId);
+      const isHost = room.hostId === myId;
+      const t = getTiming(room);
+
+      const topActions = $("top-actions");
+      topActions.innerHTML = "";
+      const leaveBtn = document.createElement("button");
+      leaveBtn.className = "btn btn-secondary btn-sm";
+      leaveBtn.textContent = "방 나가기";
+      leaveBtn.onclick = () => {
+        openConfirm({
+          title: "방에서 나갈까요?",
+          desc: "방을 나가면 현재 방 대기열에서 빠집니다.",
+          okText: "나가기",
+          okClass: "btn-danger",
+          onOk: async () => {
+            await remove(ref(db, `rooms/${room.code}/players/${myId}`));
+            const leftPlayers = players.filter((p) => p.userId !== myId);
+            if (!leftPlayers.length) {
+              await remove(ref(db, `rooms/${room.code}`));
+            } else if (isHost) {
+              await update(ref(db, `rooms/${room.code}`), { hostId: leftPlayers[0].userId });
+            }
+            unsubscribeRoom();
+            state.room = null;
+            state.roomCode = "";
+            localStorage.removeItem(ROOM_KEY);
+            renderHome();
+          },
+        });
+      };
+      topActions.appendChild(leaveBtn);
+
+      const hero = $("room-hero");
+      hero.className = "role-hero";
+      hero.innerHTML = "";
+
+      if (room.status === "lobby") {
+        const hTitle = document.createElement("div");
+        hTitle.style.cssText = "font-size:21px;font-weight:800;";
+        hTitle.textContent = `⏳ 대기실 · ${room.title}`;
+        const hSub = document.createElement("div");
+        hSub.style.cssText = "font-size:13px;color:#cbd5e1;margin-top:6px;line-height:1.5;";
+        hSub.textContent = `방 코드 [${room.code}]를 친구에게 알려주세요. 시작하면 술래(경찰) ${room.policeCount}명이 랜덤 배정되고 ${Math.round(room.durationSec / 60)}분 타이머가 시작됩니다.`;
+        hero.appendChild(hTitle); hero.appendChild(hSub);
+        if (room.prisonNote) {
+          const pn = document.createElement("div");
+          pn.style.cssText = "margin-top:8px;font-size:12px;color:#fcd34d;font-weight:700;";
+          pn.textContent = `📍 감옥 위치: ${room.prisonNote}`;
+          hero.appendChild(pn);
+        }
+        if (isHost) {
+          const startBtn = document.createElement("button");
+          startBtn.className = "btn btn-block";
+          startBtn.style.marginTop = "14px";
+          startBtn.textContent = `🚨 게임 시작 (술래 ${room.policeCount}명 랜덤 뽑기)`;
+          startBtn.onclick = async () => {
+            if (players.length <= room.policeCount) {
+              showToast(`경찰 ${room.policeCount}명 + 도둑 최소 1명(${room.policeCount + 1}명 이상) 필요해요!`);
+              return;
+            }
+            const shuffled = [...players].sort(() => Math.random() - 0.5);
+            const policeIds = new Set(shuffled.slice(0, room.policeCount).map((p) => p.userId));
+            const updates = {
+              status: "playing",
+              startedAt: serverTimestamp(),
+              winner: null,
+              winReason: null,
+            };
+            players.forEach((p) => {
+              updates[`players/${p.userId}/role`] = policeIds.has(p.userId) ? "police" : "thief";
+              updates[`players/${p.userId}/state`] = "alive";
+              updates[`players/${p.userId}/catches`] = 0;
+              updates[`players/${p.userId}/rescues`] = 0;
+            });
+            await update(ref(db, `rooms/${room.code}`), updates);
+            const pNames = players.filter((p) => policeIds.has(p.userId)).map((p) => p.name).join(", ");
+            await push(ref(db, `rooms/${room.code}/logs`), {
+              kind: "start",
+              message: `🚨 게임 시작! 술래(경찰) ${room.policeCount}명 랜덤 배정: ${pNames}`,
+              createdAt: Date.now(),
+            });
+          };
+          hero.appendChild(startBtn);
+        } else {
+          const waitMsg = document.createElement("div");
+          waitMsg.style.cssText = "margin-top:12px;font-size:13px;color:#93c5fd;font-weight:700;";
+          waitMsg.textContent = "방장이 게임을 시작하기를 기다리는 중...";
+          hero.appendChild(waitMsg);
+        }
+      } else if (room.status === "playing") {
+        let roleTitle = "관전 중", roleDesc = "진행 중인 경기를 보고 있어요.";
+        if (me) {
+          if (me.role === "police") {
+            hero.classList.add("police");
+            roleTitle = "👮 당신은 경찰(술래)입니다!";
+            roleDesc = "술래는 GPS가 항시 공개돼요. 1분마다 5초간 뜨는 도둑 위치도 확인해 보세요!";
+          } else if (me.state === "prison") {
+            hero.classList.add("thief-prison");
+            roleTitle = "🔒 감옥에 갇혔습니다!";
+            roleDesc = room.prisonNote ? `감옥(${room.prisonNote})에서 대기하세요. 동료가 와서 터치하면 풀려납니다!` : "감옥 구역에서 대기하세요. 동료가 와서 터치하면 풀려납니다!";
+          } else {
+            hero.classList.add("thief-alive");
+            roleTitle = "🏃 당신은 도둑(생존자)입니다!";
+            roleDesc = "생존자 위치는 1분마다 5초간만 공개됩니다. 경찰을 피해 동료를 구출하세요!";
+          }
+        }
+        const badge = document.createElement("div");
+        badge.style.cssText = "font-size:20px;font-weight:800;";
+        badge.textContent = roleTitle;
+        const timer = document.createElement("div");
+        timer.id = "live-timer";
+        timer.className = "timer-box" + (t.remainingSec <= 60 ? " urgent" : "");
+        timer.textContent = formatTime(t.remainingSec);
+        const desc = document.createElement("div");
+        desc.style.cssText = "font-size:13px;color:#e2e8f0;line-height:1.45;";
+        desc.textContent = roleDesc;
+        hero.appendChild(badge); hero.appendChild(timer); hero.appendChild(desc);
+      } else if (room.status === "finished") {
+        hero.classList.add(room.winner === "police" ? "police" : "thief-alive");
+        const wTitle = document.createElement("div");
+        wTitle.style.cssText = "font-size:23px;font-weight:800;";
+        wTitle.textContent = room.winner === "police" ? "👮 경찰(술래) 팀 승리!" : "🏃 도둑(생존자) 팀 승리!";
+        const wSub = document.createElement("div");
+        wSub.style.cssText = "font-size:14px;color:#e2e8f0;margin-top:6px;";
+        wSub.textContent = room.winReason || "게임이 종료되었습니다.";
+        hero.appendChild(wTitle); hero.appendChild(wSub);
+        if (isHost) {
+          const resetBtn = document.createElement("button");
+          resetBtn.className = "btn btn-secondary btn-block";
+          resetBtn.style.marginTop = "14px";
+          resetBtn.textContent = "🔄 같은 방에서 다시 하기";
+          resetBtn.onclick = async () => {
+            const updates = { status: "lobby", startedAt: null, winner: null, winReason: null };
+            players.forEach((p) => {
+              updates[`players/${p.userId}/role`] = "none";
+              updates[`players/${p.userId}/state`] = "alive";
+              updates[`players/${p.userId}/catches`] = 0;
+              updates[`players/${p.userId}/rescues`] = 0;
+            });
+            await update(ref(db, `rooms/${room.code}`), updates);
+            await push(ref(db, `rooms/${room.code}/logs`), {
+              kind: "system", message: "🔄 대기실로 돌아왔습니다.", createdAt: Date.now()
+            });
+          };
+          hero.appendChild(resetBtn);
+        }
+      }
+
+      const policeList = players.filter((p) => p.role === "police");
+      const aliveList = players.filter((p) => p.role === "thief" && p.state === "alive");
+      const prisonList = players.filter((p) => p.role === "thief" && p.state === "prison");
+      const statsEl = $("room-stats");
+      statsEl.innerHTML = "";
+      [
+        { num: room.status === "lobby" ? room.policeCount : policeList.length, label: "👮 경찰(술래)", color: "#93c5fd" },
+        { num: room.status === "lobby" ? Math.max(0, players.length - room.policeCount) : aliveList.length, label: "🏃 생존 도둑", color: "#6ee7b7" },
+        { num: prisonList.length, label: "🔒 감옥 수감", color: "#fcd34d" },
+      ].forEach((s) => {
+        const box = document.createElement("div");
+        box.className = "stat-box";
+        const n = document.createElement("div");
+        n.className = "stat-num"; n.style.color = s.color; n.textContent = String(s.num);
+        const l = document.createElement("div");
+        l.className = "stat-label"; l.textContent = s.label;
+        box.appendChild(n); box.appendChild(l);
+        statsEl.appendChild(box);
+      });
+
+      renderRadar();
+
+      $("players-title").textContent = `참가자 (${players.length}명)`;
+      $("room-code-badge").textContent = `방 코드 ${room.code}`;
+      const pList = $("players-list");
+      pList.innerHTML = "";
+      players.forEach((p) => {
+        const row = document.createElement("div");
+        row.className = "player-row";
+        const left = document.createElement("div");
+        const nameLine = document.createElement("div");
+        nameLine.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:wrap;";
+        const nameTxt = document.createElement("span");
+        nameTxt.style.cssText = "font-weight:700;font-size:15px;";
+        nameTxt.textContent = p.name + (p.userId === myId ? " (나)" : "");
+        nameLine.appendChild(nameTxt);
+        if (p.userId === room.hostId) {
+          const hb = document.createElement("span"); hb.className = "badge badge-host"; hb.textContent = "방장"; nameLine.appendChild(hb);
+        }
+        if (room.status !== "lobby") {
+          const rb = document.createElement("span");
+          if (p.role === "police") { rb.className = "badge badge-police"; rb.textContent = "👮 경찰"; }
+          else if (p.state === "prison") { rb.className = "badge badge-prison"; rb.textContent = "🔒 감옥"; }
+          else { rb.className = "badge badge-alive"; rb.textContent = "🏃 생존"; }
+          nameLine.appendChild(rb);
+        }
+        left.appendChild(nameLine);
+
+        const subParts = [];
+        if (room.status !== "lobby" && (p.catches > 0 || p.rescues > 0)) {
+          subParts.push(p.role === "police" ? `검거 ${p.catches}회` : `구출 ${p.rescues}회`);
+        }
+        if (room.status === "playing" && p.userId !== myId) {
+          const canShow = p.role === "police" || p.state === "prison" || t.thiefPingActive;
+          if (canShow && p.lat != null && p.lng != null && state.myLat != null) {
+            subParts.push(`거리 약 ${haversineM(state.myLat, state.myLng, p.lat, p.lng)}m`);
+          } else if (!canShow && p.role === "thief") {
+            subParts.push("위치 숨김 중");
+          }
+        }
+        if (subParts.length) {
+          const sub = document.createElement("div");
+          sub.style.cssText = "font-size:11px;color:var(--muted);margin-top:3px;";
+          sub.textContent = subParts.join(" · ");
+          left.appendChild(sub);
+        }
+
+        const right = document.createElement("div");
+        if (room.status === "playing" && me) {
+          if (me.role === "police" && p.role === "thief" && p.state === "alive") {
+            const btn = document.createElement("button");
+            btn.className = "btn btn-danger btn-sm";
+            btn.textContent = "🚨 잡았다!";
+            btn.onclick = () => {
+              openConfirm({
+                title: `${p.name}님을 잡았나요?`,
+                desc: "현실에서 실제로 손으로 터치해 잡았을 때만 눌러 주세요. 거짓 조작은 절대 금지예요!",
+                okText: "감옥 보내기",
+                okClass: "btn-danger",
+                onOk: async () => {
+                  const updates = {};
+                  updates[`players/${p.userId}/state`] = "prison";
+                  updates[`players/${myId}/catches`] = (me.catches || 0) + 1;
+                  const remainAlive = players.filter((x) => x.role === "thief" && x.state === "alive" && x.userId !== p.userId);
+                  if (remainAlive.length === 0) {
+                    updates.status = "finished";
+                    updates.winner = "police";
+                    updates.winReason = "모든 도둑(생존자)을 감옥에 가뒀습니다!";
+                  }
+                  await update(ref(db, `rooms/${room.code}`), updates);
+                  await push(ref(db, `rooms/${room.code}/logs`), {
+                    kind: "catch", message: `👮 ${me.name}님이 ${p.name}님을 잡았습니다! (감옥 수감)`, createdAt: Date.now()
+                  });
+                  if (remainAlive.length === 0) {
+                    await push(ref(db, `rooms/${room.code}/logs`), {
+                      kind: "win", message: "🚨 전원 검거! 경찰(술래) 팀이 승리했습니다!", createdAt: Date.now()
+                    });
+                  }
+                },
+              });
+            };
+            right.appendChild(btn);
+          } else if (me.role === "thief" && me.state === "alive" && p.role === "thief" && p.state === "prison") {
+            const btn = document.createElement("button");
+            btn.className = "btn btn-prison btn-sm";
+            btn.textContent = "🔓 풀어주기";
+            btn.onclick = () => {
+              openConfirm({
+                title: `${p.name}님을 구출할까요?`,
+                desc: "감옥 구역까지 직접 가서 손으로 터치했을 때만 풀어주세요. 거짓 구출은 절대 금지예요!",
+                okText: "구출 완료",
+                okClass: "btn-prison",
+                onOk: async () => {
+                  const updates = {};
+                  updates[`players/${p.userId}/state`] = "alive";
+                  updates[`players/${myId}/rescues`] = (me.rescues || 0) + 1;
+                  await update(ref(db, `rooms/${room.code}`), updates);
+                  await push(ref(db, `rooms/${room.code}/logs`), {
+                    kind: "rescue", message: `🔓 ${me.name}님이 감옥에 있던 ${p.name}님을 구출했습니다!`, createdAt: Date.now()
+                  });
+                },
+              });
+            };
+            right.appendChild(btn);
+          }
+        }
+        row.appendChild(left); row.appendChild(right);
+        pList.appendChild(row);
+      });
+
+      const logsEl = $("logs-list");
+      logsEl.innerHTML = "";
+      Object.values(room.logs || {}).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 40).forEach((l) => {
+        const item = document.createElement("div");
+        item.className = `log-item ${l.kind || "system"}`;
+        item.textContent = l.message;
+        logsEl.appendChild(item);
+      });
+    }
+
+    function subscribeRoom(code) {
+      unsubscribeRoom();
+      state.roomCode = code;
+      localStorage.setItem(ROOM_KEY, code);
+      state.roomRef = ref(db, `rooms/${code}`);
+      onValue(state.roomRef, (snap) => {
+        const val = snap.val();
+        if (!val) {
+          unsubscribeRoom();
+          state.room = null; state.roomCode = "";
+          localStorage.removeItem(ROOM_KEY);
+          renderHome();
+          return;
+        }
+        state.room = val;
+        renderRoom();
+      });
+    }
+
+    function unsubscribeRoom() {
+      if (state.roomRef) { off(state.roomRef); state.roomRef = null; }
+    }
+
+    function ensureName() {
+      const n = $("input-name").value.trim();
+      if (!n) { showToast("먼저 내 닉네임을 입력해 주세요!"); $("input-name").focus(); return null; }
+      state.name = n;
+      localStorage.setItem(NAME_KEY, n);
+      return n;
+    }
+
+    $("btn-create-room").onclick = async () => {
+      const name = ensureName();
+      if (!name) return;
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const roomObj = {
+        code,
+        title: $("input-room-title").value.trim() || "경도 한 판",
+        hostId: myId,
+        status: "lobby",
+        policeCount: Number($("input-police-count").value),
+        durationSec: Number($("input-duration").value),
+        prisonNote: $("input-prison-note").value.trim(),
+        createdAt: Date.now(),
+        players: {
+          [myId]: { userId: myId, name, role: "none", state: "alive", catches: 0, rescues: 0, joinedAt: Date.now() }
+        }
+      };
+      await set(ref(db, `rooms/${code}`), roomObj);
+      await push(ref(db, `rooms/${code}/logs`), { kind: "system", message: `🚪 ${name}님이 방 [${code}]을 만들었습니다.`, createdAt: Date.now() });
+      subscribeRoom(code);
+      showToast(`방 [${code}] 생성 완료!`);
+    };
+
+    async function joinRoomByCode(code) {
+      const name = ensureName();
+      if (!name) return;
+      const snap = await get(ref(db, `rooms/${code}`));
+      const room = snap.val();
+      if (!room) { showToast("해당 방 코드를 찾을 수 없어요."); return; }
+      const existing = room.players && room.players[myId];
+      if (!existing && room.status !== "lobby") {
+        showToast("이미 시작되었거나 끝난 방이라 입장할 수 없어요.");
+        return;
+      }
+      await update(ref(db, `rooms/${code}/players/${myId}`), {
+        userId: myId, name, role: existing ? existing.role : "none", state: existing ? existing.state : "alive",
+        catches: existing ? existing.catches : 0, rescues: existing ? existing.rescues : 0,
+        joinedAt: existing ? existing.joinedAt : Date.now(),
+      });
+      if (!existing) {
+        await push(ref(db, `rooms/${code}/logs`), { kind: "system", message: `👋 ${name}님이 방에 들어왔습니다.`, createdAt: Date.now() });
+      }
+      subscribeRoom(code);
+      showToast(`방 [${code}] 입장!`);
+    }
+
+    $("btn-join-code").onclick = () => {
+      const code = $("input-join-code").value.trim();
+      if (!code) { showToast("4자리 방 코드를 입력해 주세요!"); return; }
+      joinRoomByCode(code);
+    };
+
+    onValue(ref(db, "rooms"), (snap) => {
+      const val = snap.val() || {};
+      state.rooms = Object.values(val).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 12);
+      if (!state.room) renderHome();
+    });
+
+    setInterval(() => {
+      if (state.room && state.room.status === "playing") {
+        const t = getTiming(state.room);
+        const el = $("live-timer");
+        if (el) {
+          el.textContent = formatTime(t.remainingSec);
+          if (t.remainingSec <= 60) el.classList.add("urgent");
+        }
+        const badge = $("gps-ping-badge");
+        if (badge) {
+          if (t.thiefPingActive) {
+            badge.className = "gps-pill active";
+            badge.textContent = `🚨 생존자 GPS 공개 중 (${t.pingLeftSec}초)`;
+          } else {
+            badge.className = "gps-pill ok";
+            badge.textContent = `도둑 위치 공개까지 ${t.nextPingIn}초 · 술래 항시`;
+          }
+        }
+        renderRadar();
+        if (t.remainingSec <= 0) checkTimeoutFinish(state.room);
+      }
+    }, 1000);
+
+    if (state.name) $("input-name").value = state.name;
+    if (state.roomCode) subscribeRoom(state.roomCode);
+    else renderHome();
+  </script>
+</body>
+</html>
