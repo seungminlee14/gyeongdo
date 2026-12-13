@@ -282,8 +282,16 @@
       getDatabase, ref, set, get, update, remove, push, onValue, off, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
-    // TODO: 아래에 Firebase 프로젝트의 설정값을 넣으면 바로 작동합니다.
-    const FIREBASE_CONFIG = null;
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAYNDhUK3KttiO-NggGZcSx2KTTNC2E6zw",
+      authDomain: "ahang-games.firebaseapp.com",
+      databaseURL: "https://ahang-games-default-rtdb.firebaseio.com",
+      projectId: "ahang-games",
+      storageBucket: "ahang-games.firebasestorage.app",
+      messagingSenderId: "1024797156450",
+      appId: "1:1024797156450:web:854aa81b17974b20b19d3b",
+      measurementId: "G-KRBDJ6JERP"
+    };
 
     const $ = (id) => document.getElementById(id);
 
